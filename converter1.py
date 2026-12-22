@@ -18,6 +18,11 @@ import matplotlib.dates as mdates
 warnings.filterwarnings("ignore")
 gdal.UseExceptions()
 
+TREND_DEGREE = 2
+TREND_SAMPLE_COUNT = 200
+Y_PADDING_FRACTION = 0.1
+Y_PADDING_FLAT_SERIES = 0.05
+
 
 @dataclass
 class ProcessingConfig:
@@ -390,10 +395,10 @@ def _plot_index_series(ax, res_list: List[ArchiveResult]):
     )
 
     # полином 2-го порядка
-    if len(res_list) >= 3:
-        coeffs = np.polyfit(dates_num, vals, deg=2)
+    if len(res_list) >= TREND_DEGREE + 1:
+        coeffs = np.polyfit(dates_num, vals, deg=TREND_DEGREE)
         poly = np.poly1d(coeffs)
-        d_lin = np.linspace(dates_num.min(), dates_num.max(), 200)
+        d_lin = np.linspace(dates_num.min(), dates_num.max(), TREND_SAMPLE_COUNT)
         v_lin = poly(d_lin)
         d_lin_dt = [datetime.fromordinal(int(d)) for d in d_lin]
 
@@ -433,7 +438,11 @@ def plot_results(results: List[ArchiveResult]):
     if all_vals.size > 0:
         y_min = float(all_vals.min())
         y_max = float(all_vals.max())
-        pad = (y_max - y_min) * 0.1 if y_max > y_min else 0.05
+        pad = (
+            (y_max - y_min) * Y_PADDING_FRACTION
+            if y_max > y_min
+            else Y_PADDING_FLAT_SERIES
+        )
         ax.set_ylim(y_min - pad, y_max + pad)
 
     # сетка
