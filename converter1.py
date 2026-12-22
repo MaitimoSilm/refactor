@@ -123,8 +123,9 @@ def warp_to_target(ds, cfg: ProcessingConfig):
 
 def compute_window_from_coords(ds, cfg: ProcessingConfig) -> Optional[Tuple[int, int, int, int]]:
     """
-    По метрическим координатам квадрата (cfg.clip_*) и геотрансформу снимка
-    вычисляет окно чтения (x_off, y_off, x_size, y_size).
+    Вычисляет окно чтения (x_off, y_off, x_size, y_size) по геотрансформу
+    снимка и границам cfg.left, cfg.right, cfg.bottom и cfg.top в целевой
+    системе координат.
     """
     gt = ds.GetGeoTransform()
     origin_x = gt[0]
@@ -412,8 +413,6 @@ def _plot_index_series(ax, res_list: List[ArchiveResult]):
 
 
 def plot_results(results: List[ArchiveResult]):
-    # группируем по индексу, но стиль делаем как на примере:
-    # одна серия точек + одна пунктирная аппроксимация для каждой группы
     by_index: Dict[str, List[ArchiveResult]] = {}
     for r in results:
         by_index.setdefault(r.index_name, []).append(r)
@@ -425,7 +424,6 @@ def plot_results(results: List[ArchiveResult]):
     for res_list in by_index.values():
         _plot_index_series(ax, res_list)
 
-    # оформление в стиле примера
     ax.set_title("Средний Индекс NDVI", fontsize=14)
     ax.set_xlabel("")
     ax.set_ylabel("")
@@ -450,7 +448,6 @@ def plot_results(results: List[ArchiveResult]):
     ax.grid(True, which="minor", linestyle=":", color="#eeeeee", alpha=0.7)
     ax.minorticks_on()
 
-    # убираем легенду (как на картинке) и лишние рамки
     ax.legend_.remove() if ax.get_legend() else None
     for spine in ["top", "right"]:
         ax.spines[spine].set_visible(False)
@@ -476,11 +473,6 @@ def main():
         right=645100.00,
         bottom=6550000.00,
         top=6550100.00,
-        
-        # left=641000.00,
-        # right=641100.00,
-        # bottom=6500000.00,
-        # top=6500100.00,
 
         # Список индексов: пары каналов
         index_pairs=[
@@ -502,7 +494,6 @@ def main():
         # сохранение в JSON
         save_results_to_json(results, Path("results.json"))
 
-        # график в стиле примера
         plot_results(results)
 
 
