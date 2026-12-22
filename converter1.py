@@ -55,6 +55,11 @@ class PixelWindow(NamedTuple):
     height: int
 
 
+class IndexBandPair(NamedTuple):
+    first_band_index: int
+    second_band_index: int
+
+
 @dataclass
 class ProcessingConfig:
     root_folder: Path
@@ -72,7 +77,7 @@ class ProcessingConfig:
 
     # Пары каналов для индексов: индексы в band_patterns
     # Например [(0, 1)] => ((band[1] - band[0]) / (band[1] + band[0]))
-    index_pairs: List[Tuple[int, int]] = None
+    index_pairs: Optional[List[Union[IndexBandPair, Tuple[int, int]]]] = None
 
     # Постфикс / шаблон даты в имени архива
     date_regex: str = r"(?<=_)(\d{4})(\d{2})(\d{2})"
@@ -271,18 +276,18 @@ def _compute_archive_results(
     zip_path: Path, cfg: ProcessingConfig, arrays: Dict[int, np.ndarray]
 ) -> List[ArchiveResult]:
     results: List[ArchiveResult] = []
-    for (i1, i2) in cfg.index_pairs:
-        if i1 not in arrays or i2 not in arrays:
+    for first, second in cfg.index_pairs:
+        if first not in arrays or second not in arrays:
             print(
-                f"[WARN] Пропуск индекса ({i1},{i2}) в {zip_path.name}: нет соответствующих каналов"
+                f"[WARN] Пропуск индекса ({first},{second}) в {zip_path.name}: нет соответствующих каналов"
             )
             continue
-        b1 = arrays[i1]
-        b2 = arrays[i2]
+        b1 = arrays[first]
+        b2 = arrays[second]
         idx_arr = compute_index_array(b1, b2)
         if idx_arr is None:
             print(
-                f"[WARN] Пропуск архива {zip_path.name} для индекса ({i1},{i2}): "
+                f"[WARN] Пропуск архива {zip_path.name} для индекса ({first},{second}): "
                 "в формуле denominator == 0 (None)"
             )
             continue
@@ -296,7 +301,7 @@ def _compute_archive_results(
             )
             date_obj = datetime.now()
 
-        index_name = f"({cfg.band_patterns[i1]} -> {cfg.band_patterns[i2]})"
+        index_name = f"({cfg.band_patterns[first]} -> {cfg.band_patterns[second]})"
         results.append(
             ArchiveResult(
                 date=date_obj,
@@ -495,7 +500,7 @@ def main():
 
         # Список индексов: пары каналов
         index_pairs=[
-            (0, 1),  # (RED, NIR) -> ((NIR - RED) / (NIR + RED))
+            IndexBandPair(first_band_index=0, second_band_index=1),  # (RED, NIR) -> ((NIR - RED) / (NIR + RED))
         ],
     )
 
