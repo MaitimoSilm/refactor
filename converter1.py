@@ -231,7 +231,7 @@ def read_array_window(
 def compute_index_array(b1: np.ndarray, b2: np.ndarray) -> Optional[np.ndarray]:
     """
     Формула ((n2 - n1) / (n2 + n1)).
-    Если где-то знаменатель == 0, возвращаем None (архив пропускаем).
+    Если хотя бы один знаменатель равен нулю, возвращаем None для этой пары каналов.
     """
     denom = b2 + b1
     if np.any(denom == 0):
